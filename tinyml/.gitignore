@@ -1,0 +1,6 @@
+data/cache.pkl
+data/cv_predictions.pkl
+data/ESC-50/
+firmware/sdkconfig
+collect/recorder/sdkconfig
+**/dependencies.lock

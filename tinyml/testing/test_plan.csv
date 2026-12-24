@@ -1,0 +1,13 @@
+scenario,truth,distance_m,background,trials,command
+"Knock, 1 m",knock,1,quiet,20,"python live_test.py --port PORT --scenario ""Knock, 1 m"" --truth knock --trials 20"
+"Knock, 3 m",knock,3,quiet,20,"python live_test.py --port PORT --scenario ""Knock, 3 m"" --truth knock --trials 20"
+"Light knock, 1 m",knock,1,quiet,20,"python live_test.py --port PORT --scenario ""Light knock, 1 m"" --truth knock --trials 20"
+"Knock, 1 m, TV on",knock,1,tv,20,"python live_test.py --port PORT --scenario ""Knock, 1 m, TV on"" --truth knock --background tv --trials 20"
+"Doorbell, 1 m",doorbell,1,quiet,20,"python live_test.py --port PORT --scenario ""Doorbell, 1 m"" --truth doorbell --trials 20"
+"Doorbell, 3 m",doorbell,3,quiet,20,"python live_test.py --port PORT --scenario ""Doorbell, 3 m"" --truth doorbell --trials 20"
+"Footsteps, 1 m",none,1,quiet,20,"python live_test.py --port PORT --scenario ""Footsteps, 1 m"" --truth none --trials 20"
+"Dropped object, 1 m",none,1,quiet,20,"python live_test.py --port PORT --scenario ""Dropped object, 1 m"" --truth none --trials 20"
+"Phone beep, 1 m",none,1,quiet,20,"python live_test.py --port PORT --scenario ""Phone beep, 1 m"" --truth none --trials 20"
+"Table tap, 1 m",none,1,quiet,20,"python live_test.py --port PORT --scenario ""Table tap, 1 m"" --truth none --trials 20"
+"Door closing, 3 m",none,3,quiet,20,"python live_test.py --port PORT --scenario ""Door closing, 3 m"" --truth none --trials 20"
+"Talking, 1 m",none,1,quiet,20,"python live_test.py --port PORT --scenario ""Talking, 1 m"" --truth none --trials 20"
