@@ -2,7 +2,7 @@
 
 An experimental second version of SilentSignal's sound recognition. A 5,531-parameter neural network runs entirely on the existing ESP32-S3: no internet, no cloud, no new hardware. The original rule-based firmware is unchanged, and both can be compared on exactly the same sounds.
 
-> **Status:** trained, compiled for the ESP32-S3 and tested on recordings. **Not yet tested on the physical device.** No live accuracy, speed or power figures are claimed.
+> **Status:** trained, tested on recordings, and running on the physical device. It has worked well in informal use, with mistakes mostly in very mixed background noise and when people are talking. **No counted live test yet**, so no live accuracy, speed or power figures are claimed.
 
 ## Why add machine learning?
 
@@ -79,6 +79,7 @@ Computer-made chimes are added during training only.
 ## Limitations
 
 - Only 12 doorbell recordings, so doorbell results are the least certain.
+- It makes mistakes when people are talking. ESC-50 has no ordinary conversation category, so the model had little speech to learn from.
 - Almost everything was recorded on phones or by strangers, not through SilentSignal's microphone.
 - The design was improved while looking at these same test results, so they are probably a little optimistic. A fresh live test is the real check.
 - The model must not be used commercially, because ESC-50 is licensed for non-commercial use.
@@ -86,8 +87,8 @@ Computer-made chimes are added during training only.
 
 ## Next steps
 
-1. Flash it and run the [live test](docs/4_testing.md).
-2. [Record 300 or more clips](docs/2_collecting_data.md) through the device's own microphone, especially doorbells and knocks at 3 m.
+1. Run the counted [live test](docs/4_testing.md).
+2. [Record 300 or more clips](docs/2_collecting_data.md) through the device's own microphone, especially talking, noisy rooms, doorbells and knocks at 3 m.
 3. Retrain, and test again with a new door and chime.
 4. Measure delay, false alerts per hour and power.
 
