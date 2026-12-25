@@ -156,7 +156,6 @@ I compared both versions on the same recordings.
 
 - **The main improvement is far fewer false alerts.** It did not catch more of the knocks in my own recordings.
 - **On the real device** it has worked well in informal testing. Its mistakes were mostly with very mixed background noise and people talking.
-- **Next for the AI:** record more sounds through the device's own microphone, especially talking, noisy rooms and more doorbells, then retrain.
 
 Full results, code and guides: [`tinyml/`](tinyml/README.md). The model was trained partly on [ESC-50](https://github.com/karolpiczak/ESC-50) (CC BY-NC 3.0), so it is for non-commercial use only.
 
