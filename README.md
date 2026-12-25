@@ -138,11 +138,11 @@ To make future testing more detailed and repeatable, I also set up a log sheet (
 
 ## AI version (TinyML)
 
-The rule-based version had too many false alerts, so I added a small neural network that learns the difference from examples. It runs entirely on the same ESP32-S3, with no internet and no extra hardware. The original firmware is still here, unchanged.
+The rule-based version had too many false alerts, so I added an AI version that learns the difference from examples. It needs no extra hardware, and the original firmware is still here, unchanged.
 
 The AI version of SilentSignal uses a small neural network to recognize knocks, doorbells, and background sounds. Using Python and NumPy, audio is converted into spectrograms, and the model is trained with TensorFlow and Keras on 55 personal recordings, the ESC-50 dataset, and synthetic doorbell sounds. TensorFlow Lite reduces the model size from 27 KB to 15 KB, allowing it to run directly on the ESP32-S3 using TensorFlow Lite Micro. The device makes eight predictions per second and triggers alerts when confidence exceeds 80%, all without an internet connection.
 
-**How it works:** every 128 ms, the model looks at the last second of sound as a picture of pitch over time and decides between knock, doorbell and other. It has only 5,531 parameters and takes up 15 KB. Holding MODE for one second switches between the original rules, the AI, and a hybrid of both.
+**How it works:** for each prediction, the model looks at the last second of sound as a picture of pitch over time. It has only 5,531 parameters. Holding MODE for one second switches between the original rules, the AI, and a hybrid of both.
 
 ![A knock, a doorbell and background noise as the model sees them](tinyml/reports/what_the_model_sees.png)
 
