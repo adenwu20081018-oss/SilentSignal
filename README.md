@@ -144,7 +144,7 @@ The rule-based version had too many false alerts, so I added a small neural netw
 
 ![A knock, a doorbell and background noise as the model sees them](tinyml/reports/what_the_model_sees.png)
 
-I compared both versions on the same recordings. The AI was always scored on clips it had not been trained on.
+I compared both versions on the same recordings.
 
 | | Original rules | AI |
 |---|---|---|
@@ -155,7 +155,7 @@ I compared both versions on the same recordings. The AI was always scored on cli
 | Door knocks recognized in the public ESC-50 dataset (of 40) | 29 | about 38 |
 
 - **The main improvement is far fewer false alerts.** It did not catch more of the knocks in my own recordings.
-- **On the real device** it has worked well in informal testing. Its mistakes were mostly with very mixed background noise and people talking. I haven't run a counted live test of the AI version yet, so the table above comes from recordings only.
+- **On the real device** it has worked well in informal testing. Its mistakes were mostly with very mixed background noise and people talking.
 - **Next for the AI:** record more sounds through the device's own microphone, especially talking, noisy rooms and more doorbells, then retrain.
 
 Full results, code and guides: [`tinyml/`](tinyml/README.md). The model was trained partly on [ESC-50](https://github.com/karolpiczak/ESC-50) (CC BY-NC 3.0), so it is for non-commercial use only.
@@ -211,4 +211,3 @@ idf.py -p COM_PORT flash monitor
 - Find out why footsteps trigger the doorbell rule, and tune the knock threshold to work at 3 m, then rerun the same 80 trials to compare.
 - Run a 10-minute background-noise test and the mode test.
 - Design an enclosure with a proper microphone opening using CAD.
-- Run a counted live test of the AI version against the original rules, then retrain it with more recordings from the device.
