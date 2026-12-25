@@ -1,6 +1,6 @@
 # SilentSignal: Sound-Recognition Alert Device on a Custom ESP32-S3 PCB
 
-A small portable device that tells different sounds apart, such as door knocks and doorbells, and turns them into a light, an on-screen message and a vibration. An ESP32-S3 on a custom PCB processes the microphone audio itself using signal processing (FFT) and rules I designed, with no phone app and no internet connection.
+A small portable device that tells different sounds apart, such as door knocks and doorbells, and turns them into a light, an on-screen message and a vibration. An ESP32-S3 on a custom PCB processes the microphone audio itself, with no phone app and no internet connection. It has two ways to recognize sounds: signal processing (FFT) with rules I designed, and a newer [AI version](#ai-version-tinyml) that runs a small neural network on the same chip.
 
 <p align="center"><img src="photos/doorbell-alert.jpg" width="540" alt="Assembled SilentSignal showing SOUND DOORBELL and ALERT ON with a green light"></p>
 
@@ -26,11 +26,14 @@ Throughout high school, I've been involved with [Sparkling Elder's Fund](https:/
 
 - **Designed a custom PCB** in Altium: ESP32-S3 module, INMP441 digital microphone, OLED, RGB LED, vibration motor driver, buttons, USB-to-serial and a 3.3 V regulator.
 - **Wrote the firmware** in C with ESP-IDF and FreeRTOS, using three tasks: one for audio, one for the display and one for the LED and motor.
-- **Built a sound classifier from scratch:** a 256-point FFT plus rules on loudness and pitch over several frames. No neural network.
+- **Built a sound classifier from scratch:** a 256-point FFT plus rules on loudness and pitch over several frames.
+- **Added an AI version (TinyML):** a small neural network that runs on the device and gave far fewer false alerts than the rules on the same recordings.
 - **Added modes and controls:** NORMAL alerts on both sounds, KNOCK or DOORBELL alert on only one, and a CONFIRM button clears the alert.
 - **Assembled and tested the board,** then fixed the LED and motor wiring by hand (visible in the photos).
 
 ## How it works
+
+These steps describe the original rule-based version. The [AI version](#ai-version-tinyml) is covered further down.
 
 1. The microphone sends audio to the ESP32-S3 at 16,000 samples per second.
 2. Every 256 samples (16 ms), the firmware measures how loud the frame is and runs an FFT to find the strongest frequency.
@@ -156,7 +159,7 @@ Full results, code and guides: [`tinyml/`](tinyml/README.md). The model was trai
 ## Limitations
 
 - Each test was only 10 trials in one room, so a few trials can change a percentage a lot. I haven't measured latency or a false-alerts-per-hour rate yet.
-- The classifier is rule-based, so loud sounds shaped like a knock (footsteps, dropped objects) or steady beeps could trigger it.
+- The original classifier is rule-based, so loud sounds shaped like a knock (footsteps, dropped objects) or steady beeps could trigger it.
 - Power use, motor current and regulator temperature haven't been measured.
 - **Frequency estimate is rough.** The FFT bins are 62.5 Hz apart, and the firmware rounds that to 62, so frequency readings drift slightly at higher bins.
 
@@ -171,9 +174,12 @@ idf.py -p COM_PORT flash monitor
 ```
 3. Press `Ctrl+]` to exit the monitor.
 
+**AI version:** open `tinyml/firmware/` instead and follow the same steps. See the [quick start](tinyml/docs/1_quick_start.md).
+
 **Using it**
 - Short-press **MODE** to cycle NORMAL → KNOCK → DOORBELL.
 - Press **CONFIRM** to clear an alert.
+- AI version only: hold **MODE** for one second to switch between the original rules (R), AI and hybrid (HY).
 
 **Hardware:** open `hardware/altium/ESP32_Sound.PrjPcb` in Altium Designer.
 
