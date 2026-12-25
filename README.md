@@ -1,6 +1,6 @@
 # SilentSignal: Sound-Recognition Alert Device on a Custom ESP32-S3 PCB
 
-A small portable device that tells different sounds apart, such as door knocks and doorbells, and turns them into a light, an on-screen message and a vibration. An ESP32-S3 on a custom PCB processes the microphone audio itself, with no phone app and no internet connection. It has two ways to recognize sounds: signal processing (FFT) with rules I designed, and a newer [AI version](#ai-version-tinyml) that runs a small neural network on the same chip.
+SilentSignal is a compact, portable device that recognizes everyday sounds, such as door knocks and doorbells, and converts them into visual and vibration alerts. Built around an ESP32-S3 on a custom PCB, it processes audio entirely on-device without requiring a smartphone or internet connection. It features two sound recognition methods: FFT-based signal processing with custom classification rules, and a newer [AI-based approach (TinyML)](#ai-version-tinyml) using an embedded neural network.
 
 <p align="center"><img src="photos/doorbell-alert.jpg" width="540" alt="Assembled SilentSignal showing SOUND DOORBELL and ALERT ON with a green light"></p>
 
