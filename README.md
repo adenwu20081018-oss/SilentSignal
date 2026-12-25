@@ -1,6 +1,6 @@
 # SilentSignal: Sound-Recognition Alert Device on a Custom ESP32-S3 PCB
 
-A small portable device that tells different sounds apart, such as door knocks and doorbells, and turns them into a light, an on-screen message and a vibration. An ESP32-S3 on a custom PCB processes the microphone audio itself using signal processing (FFT) and rules I designed, with no phone app and no internet connection.
+A small portable device that tells different sounds apart, such as door knocks and doorbells, and turns them into a light, an on-screen message and a vibration. An ESP32-S3 on a custom PCB processes the microphone audio itself, with no phone app and no internet connection. It has two ways to recognize sounds: signal processing (FFT) with rules I designed, and a newer [AI version](#ai-version-tinyml) that runs a small neural network on the same chip.
 
 <p align="center"><img src="photos/doorbell-alert.jpg" width="540" alt="Assembled SilentSignal showing SOUND DOORBELL and ALERT ON with a green light"></p>
 
@@ -26,11 +26,14 @@ Throughout high school, I've been involved with [Sparkling Elder's Fund](https:/
 
 - **Designed a custom PCB** in Altium: ESP32-S3 module, INMP441 digital microphone, OLED, RGB LED, vibration motor driver, buttons, USB-to-serial and a 3.3 V regulator.
 - **Wrote the firmware** in C with ESP-IDF and FreeRTOS, using three tasks: one for audio, one for the display and one for the LED and motor.
-- **Built a sound classifier from scratch:** a 256-point FFT plus rules on loudness and pitch over several frames. No neural network.
+- **Built a sound classifier from scratch:** a 256-point FFT plus rules on loudness and pitch over several frames.
+- **Added an AI version (TinyML):** a small neural network that runs on the device and gave far fewer false alerts than the rules on the same recordings.
 - **Added modes and controls:** NORMAL alerts on both sounds, KNOCK or DOORBELL alert on only one, and a CONFIRM button clears the alert.
 - **Assembled and tested the board,** then fixed the LED and motor wiring by hand (visible in the photos).
 
 ## How it works
+
+These steps describe the original rule-based version. The [AI version](#ai-version-tinyml) is covered further down.
 
 1. The microphone sends audio to the ESP32-S3 at 16,000 samples per second.
 2. Every 256 samples (16 ms), the firmware measures how loud the frame is and runs an FFT to find the strongest frequency.
@@ -129,10 +132,34 @@ The raw counts are in [`results/test_results.csv`](results/test_results.csv), an
 
 To make future testing more detailed and repeatable, I also set up a log sheet ([`results/test_results_template.csv`](results/test_results_template.csv)) where each row records one trial: the sound, the distance, the background noise and what the device detected. A Python script ([`results/analyze_results.py`](results/analyze_results.py)) reads the sheet and calculates how often each sound was recognized, missed or mislabelled, plus the false-alert rate.
 
+## AI version (TinyML)
+
+The rule-based version had too many false alerts, so I added a small neural network that learns the difference from examples. It runs entirely on the same ESP32-S3, with no internet and no extra hardware. The original firmware is still here, unchanged.
+
+**How it works:** every 128 ms, the model looks at the last second of sound as a picture of pitch over time and decides between knock, doorbell and other. It has only 5,531 parameters and takes up 15 KB. Holding MODE for one second switches between the original rules, the AI, and a hybrid of both.
+
+![A knock, a doorbell and background noise as the model sees them](tinyml/reports/what_the_model_sees.png)
+
+I compared both versions on the same recordings. The AI was always scored on clips it had not been trained on.
+
+| | Original rules | AI |
+|---|---|---|
+| My 55 recordings: correct | 32 | 44 to 46 |
+| False alerts on background clips | 59% | 14% |
+| Knocks recognized (of 14) | 11 | about 10 |
+| Doorbells recognized (of 12) | 9 | about 10 |
+| Door knocks recognized in the public ESC-50 dataset (of 40) | 29 | about 38 |
+
+- **The main improvement is far fewer false alerts.** It did not catch more of the knocks in my own recordings.
+- **On the real device** it has worked well in informal testing. Its mistakes were mostly with very mixed background noise and people talking. I haven't run a counted live test of the AI version yet, so the table above comes from recordings only.
+- **Next for the AI:** record more sounds through the device's own microphone, especially talking, noisy rooms and more doorbells, then retrain.
+
+Full results, code and guides: [`tinyml/`](tinyml/README.md). The model was trained partly on [ESC-50](https://github.com/karolpiczak/ESC-50) (CC BY-NC 3.0), so it is for non-commercial use only.
+
 ## Limitations
 
 - Each test was only 10 trials in one room, so a few trials can change a percentage a lot. I haven't measured latency or a false-alerts-per-hour rate yet.
-- The classifier is rule-based, so loud sounds shaped like a knock (footsteps, dropped objects) or steady beeps could trigger it.
+- The original classifier is rule-based, so loud sounds shaped like a knock (footsteps, dropped objects) or steady beeps could trigger it.
 - Power use, motor current and regulator temperature haven't been measured.
 - **Frequency estimate is rough.** The FFT bins are 62.5 Hz apart, and the firmware rounds that to 62, so frequency readings drift slightly at higher bins.
 
@@ -147,9 +174,12 @@ idf.py -p COM_PORT flash monitor
 ```
 3. Press `Ctrl+]` to exit the monitor.
 
+**AI version:** open `tinyml/firmware/` instead and follow the same steps. See the [quick start](tinyml/docs/1_quick_start.md).
+
 **Using it**
 - Short-press **MODE** to cycle NORMAL → KNOCK → DOORBELL.
 - Press **CONFIRM** to clear an alert.
+- AI version only: hold **MODE** for one second to switch between the original rules (R), AI and hybrid (HY).
 
 **Hardware:** open `hardware/altium/ESP32_Sound.PrjPcb` in Altium Designer.
 
@@ -168,6 +198,7 @@ idf.py -p COM_PORT flash monitor
 | `demo/` | demo video and thumbnail |
 | `recordings/` | sample of my knock, doorbell and background-noise recordings |
 | `results/` | test results, graphs, log template and analysis script |
+| `tinyml/` | AI version: trained model, firmware, training code, results and guides |
 | `docs/design-notes.md` | component choices, full pin map, calculations and firmware details |
 | `docs/testing.md` | full test plan |
 
@@ -176,4 +207,4 @@ idf.py -p COM_PORT flash monitor
 - Find out why footsteps trigger the doorbell rule, and tune the knock threshold to work at 3 m, then rerun the same 80 trials to compare.
 - Run a 10-minute background-noise test and the mode test.
 - Design an enclosure with a proper microphone opening using CAD.
-- Try a small TinyML model and compare it with the rule-based classifier.
+- Run a counted live test of the AI version against the original rules, then retrain it with more recordings from the device.

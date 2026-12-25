@@ -1,0 +1,5 @@
+# Python 3.10 to 3.13. Also needed: ffmpeg (reads .m4a) and, for evaluate.py, gcc.
+tensorflow>=2.16
+numpy
+matplotlib
+pyserial
