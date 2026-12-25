@@ -14,13 +14,17 @@ SilentSignal is a compact, portable device that recognizes everyday sounds, such
 
 ## Why I built this
 
-Throughout high school, I've been involved with [Sparkling Elder's Fund](https://sparklingeldersfund.wixsite.com/sparklingeldersfund), a student-led nonprofit in Ontario, Canada. Our goal is to connect with elderly people and raise awareness for their community. In summer 2026, my team and I visited a local nursing home with hundreds of residents, most of them over 80. I noticed that many of them had hearing loss and often missed it when nurses called or knocked. Because of this, their doors had to be kept open, which left them with almost no privacy. Many of them also felt embarrassed about not being able to respond quickly. There are already solutions like smart doorbells, phone apps and Wi-Fi alert systems, but they can be difficult for elderly people to learn and use. I wanted to provide a direct, simple alternative that works on its own.
+Throughout high school, I have been actively involved with [Sparkling Elder’s Fund](https://sparklingeldersfund.wixsite.com/sparklingeldersfund), a student-led nonprofit organization in Ontario, Canada, dedicated to connecting with seniors and raising awareness of the challenges they face. During the summer of 2026, my team and I visited a local nursing home housing hundreds of residents, most of whom were over the age of 80.
 
-### Design objectives
+I noticed that many residents experienced hearing loss, making it difficult for them to hear nurses calling or knocking on their doors. As a result, they often had to leave their doors open, compromising their privacy and independence. Many also felt embarrassed when they were unable to respond promptly.
 
-- Alerts you can both see and feel (light, screen, vibration)
-- Simple enough to use with two buttons
-- Small enough to sit in a resident's room or be worn on the arm
+Although existing solutions such as smart doorbells, smartphone applications, and Wi-Fi-enabled alert systems are available, they can be complicated for seniors to learn and operate. Inspired by these observations, I wanted to develop a simple, accessible, and standalone alternative that helps seniors maintain their privacy without relying on complex technology.
+
+### Design Objectives
+
+- **Multisensory alerts:** Provide clear visual and tactile notifications through LED lights, on-screen messages, and vibrations.
+- **Ease of use:** Incorporate an intuitive two-button interface that requires minimal technical knowledge.
+- **Portability:** Maintain a compact and lightweight design suitable for placement in a resident’s room or wearing on the wrist.
 
 ## What I did
 
