@@ -39,13 +39,16 @@ Although existing solutions such as smart doorbells, smartphone applications, an
 
 SilentSignal can recognize sounds in two ways. Both use the same microphone and the same first step, and both run entirely on the ESP32-S3.
 
+**Only one method controls the alerts at a time.** The AI model is the default, and holding MODE for one second switches between the AI, a hybrid mode and the FFT rules.
+
 ```mermaid
 flowchart LR
     M[Microphone<br/>16,000 samples/s] --> F[FFT every 16 ms:<br/>which pitches are present?]
     F --> R[Method 1: FFT rules<br/>knock or doorbell]
     F --> A[Method 2: AI model<br/>six named sounds]
-    R --> O[Light, screen, vibration]
-    A --> O
+    R --> S{MODE button<br/>chooses one}
+    A --> S
+    S --> O[Light, screen, vibration]
 ```
 
 | | FFT rules | AI model |
