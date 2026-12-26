@@ -1,6 +1,6 @@
 # SilentSignal: Sound-Recognition Alert Device on a Custom ESP32-S3 PCB
 
-SilentSignal is a compact, portable device that recognizes everyday sounds, such as door knocks and doorbells, and converts them into visual and vibration alerts. Built around an ESP32-S3 on a custom PCB, it processes audio entirely on-device without requiring a smartphone or internet connection. It features two sound recognition methods: FFT-based signal processing with custom classification rules, and a newer [AI-based approach (TinyML)](#ai-version-tinyml) using an embedded neural network.
+SilentSignal is a compact, portable device that recognizes everyday sounds, such as door knocks, doorbells, ringing phones and crying babies, and converts them into visual and vibration alerts. Built around an ESP32-S3 on a custom PCB, it processes audio entirely on-device without requiring a smartphone or internet connection. It features two sound recognition methods: FFT-based signal processing with custom classification rules, and a newer [AI-based approach (TinyML)](#ai-version-tinyml) using an embedded neural network.
 
 <p align="center"><img src="photos/doorbell-alert.jpg" width="540" alt="Assembled SilentSignal showing SOUND DOORBELL and ALERT ON with a green light"></p>
 
@@ -32,6 +32,7 @@ Although existing solutions such as smart doorbells, smartphone applications, an
 - **Wrote the firmware** in C with ESP-IDF and FreeRTOS, using three tasks: one for audio, one for the display and one for the LED and motor.
 - **Built a sound classifier from scratch:** a 256-point FFT plus rules on loudness and pitch over several frames.
 - **Added an AI version (TinyML):** a small neural network that runs on the device and gave far fewer false alerts than the rules on the same recordings.
+- **Expanded the AI to six named sounds:** knock, doorbell, phone, talking, baby crying and siren, each with its own light colour and on-screen name.
 - **Added modes and controls:** NORMAL alerts on both sounds, KNOCK or DOORBELL alert on only one, and a CONFIRM button clears the alert.
 - **Assembled and tested the board,** then fixed the LED and motor wiring by hand (visible in the photos).
 
@@ -55,7 +56,7 @@ Thresholds, timing and the full classifier logic are in the [design notes](docs/
 | ESP32-S3-WROOM-1 (N16R8) | runs the audio processing, classifier and UI |
 | INMP441 MEMS microphone (I2S) | digital audio input |
 | 0.96" 128×64 OLED (I2C, 0x3C) | shows mode, detected sound and alert status |
-| RGB LED (3528) | red = knock, green = doorbell, blue = other sound |
+| RGB LED (3528) | red = knock, green = doorbell, blue = other sound (the [six-sound AI](#six-sound-version) adds more colours) |
 | Vibration motor + S8050 transistor | tactile alert, driven by PWM |
 | CH340K | USB-to-serial for flashing and debugging |
 | AMS1117 regulator | 3.3 V supply |
@@ -146,7 +147,7 @@ The AI version of SilentSignal uses a small neural network to recognize knocks, 
 
 ![A knock, a doorbell and background noise as the model sees them](tinyml/reports/what_the_model_sees.png)
 
-I compared both versions on the same recordings.
+I compared the rules and the first AI version on the same recordings.
 
 | | Original rules | AI |
 |---|---|---|
@@ -161,10 +162,45 @@ I compared both versions on the same recordings.
 
 Full results, code and guides: [`tinyml/`](tinyml/README.md). The model was trained partly on [ESC-50](https://github.com/karolpiczak/ESC-50) (CC BY-NC 3.0), so it is for non-commercial use only.
 
+### Six-sound version
+
+The newest version names six sounds instead of two. Each one has its own message, light and vibration, so alerts can be told apart without reading the screen.
+
+| Sound | Screen | Light | Vibration |
+|---|---|---|---|
+| Knock | SOUND KNOCK | red | steady |
+| Doorbell | SOUND DOORBELL | green | steady |
+| Phone ringing | PHONE RINGING | yellow | slow pulses |
+| Baby crying | BABY CRYING | purple | quick pulses |
+| Siren | SIREN | white | long pulses |
+| People talking | PEOPLE TALKING | light blue | none |
+| Anything else | SOUND OTHER | blue | none |
+
+I added 27 new phone recordings, public ESC-50 clips of babies and sirens, and a public set of spoken voices. The model grew to 9,287 parameters and 21 KB, which still fits easily on the ESP32-S3. Longer sounds also have to last longer before they are announced, so a one-second chime isn't mistaken for a siren.
+
+Results on recordings the model had not heard, where "correct" means the right sound and nothing else:
+
+| Sound | Correct |
+|---|---|
+| Knock | 10 of 14 |
+| Doorbell | about 8 of 12 |
+| Phone ringing | 5 of 7 |
+| People talking | about 7 of 11 |
+| Baby crying | about 7 of 10 |
+| Siren | about 1 of 4 |
+| Everyday noise, no alert | about 20 of 24 |
+
+- **Sirens and doorbells are the hardest to tell apart.** On these recordings most sirens were also called a doorbell, although sirens worked well when I tried them on the real device.
+- **More sounds came with a trade-off:** the first AI version recognizes slightly more doorbells (about 10 of 12), so both versions are kept.
+- It is a prototype, not a safety alarm.
+
+Code, firmware and full results: [`tinyml-v2/`](tinyml-v2/README.md).
+
 ## Limitations
 
 - Each test was only 10 trials in one room, so a few trials can change a percentage a lot. I haven't measured latency or a false-alerts-per-hour rate yet.
 - The original classifier is rule-based, so loud sounds shaped like a knock (footsteps, dropped objects) or steady beeps could trigger it.
+- The AI versions were trained on a small number of recordings, so new doorbells, ringtones or voices may be missed or mixed up.
 - Power use, motor current and regulator temperature haven't been measured.
 - **Frequency estimate is rough.** The FFT bins are 62.5 Hz apart, and the firmware rounds that to 62, so frequency readings drift slightly at higher bins.
 
@@ -179,7 +215,7 @@ idf.py -p COM_PORT flash monitor
 ```
 3. Press `Ctrl+]` to exit the monitor.
 
-**AI version:** open `tinyml/firmware/` instead and follow the same steps. See the [quick start](tinyml/docs/1_quick_start.md).
+**AI version:** open `tinyml-v2/firmware/` (six sounds) or `tinyml/firmware/` (knock and doorbell) instead and follow the same steps. See the [quick start](tinyml/docs/1_quick_start.md).
 
 **Using it**
 - Short-press **MODE** to cycle NORMAL → KNOCK → DOORBELL.
@@ -203,7 +239,8 @@ idf.py -p COM_PORT flash monitor
 | `demo/` | demo video and thumbnail |
 | `recordings/` | sample of my knock, doorbell and background-noise recordings |
 | `results/` | test results, graphs, log template and analysis script |
-| `tinyml/` | AI version: trained model, firmware, training code, results and guides |
+| `tinyml/` | first AI version: trained model, firmware, training code, results and guides |
+| `tinyml-v2/` | newest AI version, with six named sounds |
 | `docs/design-notes.md` | component choices, full pin map, calculations and firmware details |
 | `docs/testing.md` | full test plan |
 
@@ -211,4 +248,5 @@ idf.py -p COM_PORT flash monitor
 
 - Find out why footsteps trigger the doorbell rule, and tune the knock threshold to work at 3 m, then rerun the same 80 trials to compare.
 - Run a 10-minute background-noise test and the mode test.
+- Record more doorbells, ringtones and voices through the device's own microphone, then retrain the six-sound AI.
 - Design an enclosure with a proper microphone opening using CAD.

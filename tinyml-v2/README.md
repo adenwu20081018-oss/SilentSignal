@@ -1,8 +1,8 @@
-# SilentSignal TinyML version 2 (test version): six named sounds
+# SilentSignal TinyML version 2: six named sounds
 
 Version 1 answers knock, doorbell or other. This version also names **phone ringing, people talking, baby crying and siren**. It is a separate folder; version 1 in `tinyml/` is unchanged.
 
-> **Status:** trained, compiled for the ESP32-S3 and tested on recordings. Not yet tested on the physical device. It is **not a replacement for version 1 yet**, because it recognizes fewer doorbells.
+> **Status:** trained, compiled for the ESP32-S3 and tested on recordings. It also runs on the physical device, where sirens worked well in informal tries. No counted live test yet. Version 1 is kept because it recognizes slightly more doorbells.
 
 ## What the device does
 
@@ -42,7 +42,7 @@ Compared with version 1 on the same 55 recordings:
 | Doorbells (of 12) | 9.7 | 8.0 |
 | False knock or doorbell alerts (of 29) | 4.0 | 3.3 |
 
-- **Sirens do not work well yet.** Most are also called a doorbell. This must not be used as a safety alarm.
+- **Sirens are the weakest sound on these recordings.** Most were also called a doorbell. This must not be used as a safety alarm.
 - The timing rule for each sound (`HOLD` in `training/config.py`) and the training mix were chosen while looking at these results, so they are probably a little optimistic.
 - Several recordings are the same sound played again: `baby_01` to `baby_06` are one cry. They were kept together in the test.
 

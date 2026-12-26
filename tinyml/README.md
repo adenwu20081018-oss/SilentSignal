@@ -1,5 +1,7 @@
 # SilentSignal TinyML: a small neural network that listens for knocks and doorbells
 
+> **Newer version:** [`tinyml-v2/`](../tinyml-v2/README.md) names six sounds.
+
 An experimental second version of SilentSignal's sound recognition. A 5,531-parameter neural network runs entirely on the existing ESP32-S3: no internet, no cloud, no new hardware. The original rule-based firmware is unchanged, and both can be compared on exactly the same sounds.
 
 > **Status:** trained, tested on recordings, and running on the physical device. It has worked well in informal use, with mistakes mostly in very mixed background noise and when people are talking. **No counted live test yet**, so no live accuracy, speed or power figures are claimed.
