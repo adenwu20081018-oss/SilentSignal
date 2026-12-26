@@ -59,30 +59,6 @@ flowchart LR
 
 **The shared first step:** the microphone sends 16,000 samples per second to the ESP32-S3. Every 256 samples (16 ms), an FFT splits the sound into its different pitches.
 
-### Method 1: FFT rules
-
-The firmware checks each 16 ms frame for its loudness and strongest frequency, then applies my rules:
-
-- **Knock:** a sudden loud spike that dies away quickly and isn't a clean tone.
-- **Doorbell:** at least 8 of the last 16 frames are a steady tone between 350 and 2,800 Hz.
-- **Other:** a loud sound that fits neither rule.
-
-Thresholds, timing and the full classifier logic are in the [design notes](docs/design-notes.md#firmware-and-signal-processing).
-
-### Method 2: AI model (TinyML)
-
-Instead of fixed rules, a small neural network learned the difference between sounds from examples.
-
-1. The last second of FFT results is turned into a spectrogram, a picture of pitch over time.
-2. About eight times per second, the neural network looks at that picture and gives a confidence for each sound.
-3. A sound is announced only when its average confidence is above 80%. Longer sounds must also last longer, so a short chime isn't mistaken for a siren.
-
-![A knock, a doorbell and background noise as the model sees them](tinyml-v2/reports/what_the_model_sees.png)
-
-*A knock is a short burst that fades, a doorbell is a set of steady lines, and background noise has no clear shape.*
-
-**How it was made:** using Python and NumPy, audio is converted into spectrograms, and the model is trained with TensorFlow and Keras on 82 personal recordings, the ESC-50 dataset, a public set of spoken voices, and synthetic doorbell and phone sounds. TensorFlow Lite reduces the model size from 42 KB to 21 KB, allowing it to run directly on the ESP32-S3 using TensorFlow Lite Micro, without an internet connection.
-
 ### What the user sees and feels
 
 | Sound | Recognized by | Screen | Light | Vibration |
@@ -96,6 +72,99 @@ Instead of fixed rules, a small neural network learned the difference between so
 | Anything else | rules and AI | SOUND OTHER | blue | none |
 
 An alert stays on until you press CONFIRM. Talking and other sounds only light up briefly and don't raise an alert.
+
+## Method 1: FFT rules
+
+The firmware checks each 16 ms frame for its loudness and strongest frequency, then applies my rules:
+
+- **Knock:** a sudden loud spike that dies away quickly and isn't a clean tone.
+- **Doorbell:** at least 8 of the last 16 frames are a steady tone between 350 and 2,800 Hz.
+- **Other:** a loud sound that fits neither rule.
+
+Thresholds, timing and the full classifier logic are in the [design notes](docs/design-notes.md#firmware-and-signal-processing).
+
+### Testing the FFT rules
+
+Before the measured test, I tried SilentSignal informally with real knocks and doorbells at home, plus hundreds of knock and doorbell recordings from online sources. Then I ran a structured test to get real numbers.
+
+A sample of my own recordings (55 clips: 14 knocks, 12 doorbells and 29 background-noise samples) is in [`recordings/`](recordings/). Most of my testing was done live with real knocks and doorbells, so these are only part of what I tested with.
+
+**Setup:** NORMAL mode, indoors, with the device on a table and the microphone facing the sound. I ran 8 tests with 10 trials each (80 trials in total). After each sound I waited 3 seconds, recorded whether the LED showed knock (red), doorbell (green), other (blue) or nothing, then pressed CONFIRM.
+
+- **Target sounds** (A–E): correct means the right alert.
+- **Trick sounds** (F–H): correct means no knock or doorbell alert (blue or nothing).
+
+#### Results
+
+| Test | Knock | Doorbell | Other | Nothing | Correct |
+|---|---|---|---|---|---|
+| A. Knock, 1 m | **7** | 0 | 2 | 1 | 70% |
+| B. Knock, 3 m | **4** | 2 | 1 | 3 | 40% |
+| C. Light knock, 1 m | **6** | 1 | 2 | 1 | 60% |
+| D. Doorbell, 1 m | 1 | **8** | 0 | 1 | 80% |
+| E. Doorbell, 3 m | 2 | **6** | 1 | 1 | 60% |
+| F. Footsteps, 1 m | 2 | 3 | 2 | 3 | 50% |
+| G. Dropped object, 1 m | 3 | 1 | 4 | 2 | 60% |
+| H. Phone beep, 1 m | 1 | 2 | 2 | 5 | 70% |
+| **Total** | | | | | **49 / 80 (61%)** |
+
+![Correct rate by test](results/graph1_correct_rate.png)
+
+#### What I found
+
+- **Distance matters a lot.** Knock detection dropped from 70% at 1 m to 40% at 3 m, and doorbells dropped from 80% to 60%. At 3 m, 3 of 10 knocks didn't trigger anything at all, so the loudness threshold is probably too strict for quieter, more distant sounds.
+- **Doorbells were easier to recognize than knocks** at both distances. The doorbell rule looks for a steady tone across several frames, which gives it more evidence to work with. A knock is one short, sharp sound, and it varies a lot with how hard you knock and what the door is made of.
+- **Trick sounds caused false alerts in 12 of 30 trials.** Dropped objects were mistaken for knocks 3 times, because both are sudden impacts. Footsteps were mistaken for a doorbell 3 times, which I didn't expect. Footsteps shouldn't sound like a steady tone, so this is the first thing I want to investigate.
+- **Knocks and doorbells sometimes got mixed up:** 6 of the 50 target trials got the wrong alert.
+- **For an elderly user, a missed knock is worse than a false alert,** so the next version should focus first on detecting knocks from farther away.
+
+The raw counts are in [`results/test_results.csv`](results/test_results.csv), and [`results/plot_results.py`](results/plot_results.py) makes the graphs.
+
+To make future testing more detailed and repeatable, I also set up a log sheet ([`results/test_results_template.csv`](results/test_results_template.csv)) where each row records one trial: the sound, the distance, the background noise and what the device detected. A Python script ([`results/analyze_results.py`](results/analyze_results.py)) reads the sheet and calculates how often each sound was recognized, missed or mislabelled, plus the false-alert rate.
+
+## Method 2: AI model (TinyML)
+
+Instead of fixed rules, a small neural network learned the difference between sounds from examples.
+
+1. The last second of FFT results is turned into a spectrogram, a picture of pitch over time.
+2. About eight times per second, the neural network looks at that picture and gives a confidence for each sound.
+3. A sound is announced only when its average confidence is above 80%. Longer sounds must also last longer, so a short chime isn't mistaken for a siren.
+
+![A knock, a doorbell and background noise as the model sees them](tinyml-v2/reports/what_the_model_sees.png)
+
+*A knock is a short burst that fades, a doorbell is a set of steady lines, and background noise has no clear shape.*
+
+**How it was made:** using Python and NumPy, audio is converted into spectrograms, and the model is trained with TensorFlow and Keras on 82 personal recordings, the ESC-50 dataset, a public set of spoken voices, and synthetic doorbell and phone sounds. TensorFlow Lite reduces the model size from 42 KB to 21 KB, allowing it to run directly on the ESP32-S3 using TensorFlow Lite Micro, without an internet connection.
+
+### Testing the AI model
+
+I tested the AI on my own recordings. "Correct" means the right sound and nothing else.
+
+| Sound | Correct |
+|---|---|
+| Knock | 10 of 14 |
+| Doorbell | about 8 of 12 |
+| Phone ringing | 5 of 7 |
+| People talking | about 7 of 11 |
+| Baby crying | about 7 of 10 |
+| Siren | about 1 of 4 |
+| Everyday noise, no alert | about 20 of 24 |
+
+## FFT rules and AI compared
+
+This compares knock and doorbell alerts from both methods on the same 55 recordings.
+
+| | FFT rules | AI model |
+|---|---|---|
+| Knocks recognized (of 14) | 11 | 10 |
+| Doorbells recognized (of 12) | 9 | about 8 |
+| Background clips with a false knock or doorbell alert (of 29) | 17 | about 3 |
+| **Correct overall (of 55)** | **32** | **about 44** |
+
+- **The main improvement is far fewer false alerts.** The AI doesn't catch more knocks or doorbells on these recordings, but it is much better at ignoring everything else.
+- **Sirens and doorbells are the hardest to tell apart.** On these recordings most sirens were also called a doorbell, although sirens worked well when I tried them on the real device.
+
+Full results, code and guides: [`tinyml-v2/`](tinyml-v2/README.md). The model was trained partly on [ESC-50](https://github.com/karolpiczak/ESC-50) (CC BY-NC 3.0), so it is for non-commercial use only.
 
 ## Hardware
 
@@ -145,75 +214,6 @@ Altium files: [project](hardware/altium/ESP32_Sound.PrjPcb), [schematic](hardwar
 | Powered on: NORMAL mode, no sound | Knock detected: red alert |
 | ![Doorbell alert](photos/doorbell-alert.jpg) | ![Other sound](photos/blue-indication.jpg) |
 | Doorbell detected: green alert | Other sound: blue, no alert |
-
-## Testing the FFT rules
-
-Before the measured test, I tried SilentSignal informally with real knocks and doorbells at home, plus hundreds of knock and doorbell recordings from online sources. Then I ran a structured test to get real numbers.
-
-A sample of my own recordings (55 clips: 14 knocks, 12 doorbells and 29 background-noise samples) is in [`recordings/`](recordings/). Most of my testing was done live with real knocks and doorbells, so these are only part of what I tested with.
-
-**Setup:** NORMAL mode, indoors, with the device on a table and the microphone facing the sound. I ran 8 tests with 10 trials each (80 trials in total). After each sound I waited 3 seconds, recorded whether the LED showed knock (red), doorbell (green), other (blue) or nothing, then pressed CONFIRM.
-
-- **Target sounds** (A–E): correct means the right alert.
-- **Trick sounds** (F–H): correct means no knock or doorbell alert (blue or nothing).
-
-### Rule results
-
-| Test | Knock | Doorbell | Other | Nothing | Correct |
-|---|---|---|---|---|---|
-| A. Knock, 1 m | **7** | 0 | 2 | 1 | 70% |
-| B. Knock, 3 m | **4** | 2 | 1 | 3 | 40% |
-| C. Light knock, 1 m | **6** | 1 | 2 | 1 | 60% |
-| D. Doorbell, 1 m | 1 | **8** | 0 | 1 | 80% |
-| E. Doorbell, 3 m | 2 | **6** | 1 | 1 | 60% |
-| F. Footsteps, 1 m | 2 | 3 | 2 | 3 | 50% |
-| G. Dropped object, 1 m | 3 | 1 | 4 | 2 | 60% |
-| H. Phone beep, 1 m | 1 | 2 | 2 | 5 | 70% |
-| **Total** | | | | | **49 / 80 (61%)** |
-
-![Correct rate by test](results/graph1_correct_rate.png)
-
-### What I found
-
-- **Distance matters a lot.** Knock detection dropped from 70% at 1 m to 40% at 3 m, and doorbells dropped from 80% to 60%. At 3 m, 3 of 10 knocks didn't trigger anything at all, so the loudness threshold is probably too strict for quieter, more distant sounds.
-- **Doorbells were easier to recognize than knocks** at both distances. The doorbell rule looks for a steady tone across several frames, which gives it more evidence to work with. A knock is one short, sharp sound, and it varies a lot with how hard you knock and what the door is made of.
-- **Trick sounds caused false alerts in 12 of 30 trials.** Dropped objects were mistaken for knocks 3 times, because both are sudden impacts. Footsteps were mistaken for a doorbell 3 times, which I didn't expect. Footsteps shouldn't sound like a steady tone, so this is the first thing I want to investigate.
-- **Knocks and doorbells sometimes got mixed up:** 6 of the 50 target trials got the wrong alert.
-- **For an elderly user, a missed knock is worse than a false alert,** so the next version should focus first on detecting knocks from farther away.
-
-The raw counts are in [`results/test_results.csv`](results/test_results.csv), and [`results/plot_results.py`](results/plot_results.py) makes the graphs.
-
-To make future testing more detailed and repeatable, I also set up a log sheet ([`results/test_results_template.csv`](results/test_results_template.csv)) where each row records one trial: the sound, the distance, the background noise and what the device detected. A Python script ([`results/analyze_results.py`](results/analyze_results.py)) reads the sheet and calculates how often each sound was recognized, missed or mislabelled, plus the false-alert rate.
-
-## Testing the AI model
-
-I tested the AI on my own recordings. "Correct" means the right sound and nothing else.
-
-| Sound | Correct |
-|---|---|
-| Knock | 10 of 14 |
-| Doorbell | about 8 of 12 |
-| Phone ringing | 5 of 7 |
-| People talking | about 7 of 11 |
-| Baby crying | about 7 of 10 |
-| Siren | about 1 of 4 |
-| Everyday noise, no alert | about 20 of 24 |
-
-### FFT rules and AI compared
-
-This compares knock and doorbell alerts from both methods on the same 55 recordings.
-
-| | FFT rules | AI model |
-|---|---|---|
-| Knocks recognized (of 14) | 11 | 10 |
-| Doorbells recognized (of 12) | 9 | about 8 |
-| Background clips with a false knock or doorbell alert (of 29) | 17 | about 3 |
-| **Correct overall (of 55)** | **32** | **about 44** |
-
-- **The main improvement is far fewer false alerts.** The AI doesn't catch more knocks or doorbells on these recordings, but it is much better at ignoring everything else.
-- **Sirens and doorbells are the hardest to tell apart.** On these recordings most sirens were also called a doorbell, although sirens worked well when I tried them on the real device.
-
-Full results, code and guides: [`tinyml-v2/`](tinyml-v2/README.md). The model was trained partly on [ESC-50](https://github.com/karolpiczak/ESC-50) (CC BY-NC 3.0), so it is for non-commercial use only.
 
 ## Limitations
 
