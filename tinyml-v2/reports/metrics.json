@@ -1,0 +1,128 @@
+{
+ "own": {
+  "other": {
+   "clips": 24,
+   "recognized": 24.0,
+   "exactly_right": 20.33,
+   "also_or_instead": {
+    "knock": 1.67,
+    "talking": 1.33,
+    "baby": 0.67
+   }
+  },
+  "knock": {
+   "clips": 14,
+   "recognized": 10.0,
+   "exactly_right": 10.0,
+   "also_or_instead": {
+    "other": 4.0
+   }
+  },
+  "doorbell": {
+   "clips": 12,
+   "recognized": 8.0,
+   "exactly_right": 7.67,
+   "also_or_instead": {
+    "other": 3.0,
+    "baby": 0.33,
+    "siren": 1.0
+   }
+  },
+  "phone": {
+   "clips": 7,
+   "recognized": 5.0,
+   "exactly_right": 5.0,
+   "also_or_instead": {
+    "other": 1.33,
+    "talking": 0.67
+   }
+  },
+  "talking": {
+   "clips": 11,
+   "recognized": 7.33,
+   "exactly_right": 6.67,
+   "also_or_instead": {
+    "other": 2.67,
+    "knock": 0.67,
+    "doorbell": 1.0
+   }
+  },
+  "baby": {
+   "clips": 10,
+   "recognized": 7.33,
+   "exactly_right": 6.67,
+   "also_or_instead": {
+    "other": 2.33,
+    "doorbell": 0.67,
+    "talking": 0.33
+   }
+  },
+  "siren": {
+   "clips": 4,
+   "recognized": 1.67,
+   "exactly_right": 0.67,
+   "also_or_instead": {
+    "other": 0.33,
+    "doorbell": 3.0,
+    "baby": 0.33
+   }
+  }
+ },
+ "esc50": {
+  "other": {
+   "clips": 1840,
+   "recognized": 1840.0,
+   "exactly_right": 1674.33,
+   "also_or_instead": {
+    "knock": 62.0,
+    "doorbell": 29.33,
+    "phone": 23.33,
+    "talking": 15.67,
+    "baby": 36.33,
+    "siren": 4.0
+   }
+  },
+  "knock": {
+   "clips": 40,
+   "recognized": 37.67,
+   "exactly_right": 37.67,
+   "also_or_instead": {
+    "other": 2.33
+   }
+  },
+  "baby": {
+   "clips": 40,
+   "recognized": 34.67,
+   "exactly_right": 33.67,
+   "also_or_instead": {
+    "other": 5.0,
+    "knock": 0.67,
+    "doorbell": 0.67
+   }
+  },
+  "siren": {
+   "clips": 40,
+   "recognized": 22.0,
+   "exactly_right": 16.67,
+   "also_or_instead": {
+    "other": 12.67,
+    "doorbell": 8.0,
+    "phone": 1.0,
+    "talking": 0.33,
+    "baby": 1.33
+   }
+  }
+ },
+ "same_55_clips": {
+  "v1": {
+   "knocks": 10.33,
+   "doorbells": 9.67,
+   "false_knock_or_bell": 4.0
+  },
+  "v2": {
+   "knocks": 10.0,
+   "doorbells": 8.0,
+   "false_knock_or_bell": 3.33
+  }
+ }
+}

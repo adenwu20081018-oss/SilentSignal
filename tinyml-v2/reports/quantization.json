@@ -1,0 +1,11 @@
+{
+ "float_bytes": 42188,
+ "int8_bytes": 20936,
+ "parameters": 9287,
+ "windows_compared": 1500,
+ "same_class": 0.9866666666666667,
+ "mean_abs_probability_change": 0.004427963402122259,
+ "own_clips": 82,
+ "own_clip_verdict_changed": 0,
+ "note": "Float vs INT8 agreement only. The final model trained on these clips, so this is not an accuracy test."
+}

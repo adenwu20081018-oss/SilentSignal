@@ -1,0 +1,25 @@
+menu "SilentSignal"
+    choice SM_ENGINE_CHOICE
+        prompt "Recognizer used after power-on"
+        default SM_ENGINE_AI
+        help
+            You can also change this while it runs: hold MODE for one second.
+        config SM_ENGINE_RULES
+            bool "Original rules"
+        config SM_ENGINE_AI
+            bool "TinyML model only"
+        config SM_ENGINE_HYBRID
+            bool "Hybrid: model runs only after a loud sound"
+    endchoice
+    config SM_DEFAULT_ENGINE
+        int
+        default 0 if SM_ENGINE_RULES
+        default 1 if SM_ENGINE_AI
+        default 2
+    config SM_COMPARE_LOG
+        bool "Log all three recognizers for every sound"
+        default y
+        help
+            Every recognizer listens at once and prints EVENT lines, but only the
+            selected one raises alerts. Turn off to save processing time.
+endmenu
