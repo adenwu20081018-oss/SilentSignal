@@ -100,7 +100,6 @@ Computer-made chimes are added during training only.
 2. [Collecting your own sounds](docs/2_collecting_data.md)
 3. [How it works, with the maths](docs/3_how_it_works.md)
 4. [Testing on the real device](docs/4_testing.md)
-5. [Talking about this project](docs/5_talking_about_it.md)
 
 | Folder | Contents |
 |---|---|
